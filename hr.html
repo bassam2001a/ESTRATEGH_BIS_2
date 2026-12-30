@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#667eea">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>بنك اسئلة اقتصاديات الخدمات الحكومية</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap');
+
+        html { background: #667eea; }
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root),
+        ::view-transition-new(root) { animation-duration: 0.22s; }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+
+        .quiz-card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            text-align: center;
+            position: relative;
+            margin-top: 50px;
+            margin-bottom: 50px;
+            display: none; /* مخفية في البداية */
+        }
+
+        .selection-card {
+            background: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        h2 { color: #4a4a4a; margin-bottom: 25px; }
+
+        .btn-large {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-large:hover { background: #764ba2; transform: translateY(-2px); }
+        .btn-large.secondary { background: #4a5568; }
+        .btn-large.secondary:hover { background: #2d3748; }
+
+        /* === زر الترس (الإعدادات) أعلى اليمين === */
+        .settings-toggle-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            transition: all 0.3s ease;
+        }
+
+        .settings-toggle-btn:hover { background: #764ba2; color: white; transform: rotate(90deg); }
+
+        /* === عداد الإجابات المباشر === */
+        .live-counter {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 15px;
+            border: 1px solid #e2e8f0;
+        }
+        .counter-item { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.1em; }
+        .count-correct { color: #28a745; }
+        .count-wrong { color: #dc3545; }
+
+        .controls-container {
+            display: none;
+            background: #fff;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #764ba2;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-row { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .num-input { padding: 8px; border-radius: 10px; border: 1px solid #ddd; width: 55px; text-align: center; font-weight: bold; }
+        .top-btn { background: white; color: #555; border: 1px solid #ddd; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-family: 'Tajawal', sans-serif; font-size: 0.85em; transition: all 0.3s ease; }
+        .top-btn:hover { background: #e2e6ea; }
+        .top-btn.active { background: #764ba2; color: white; border-color: #764ba2; }
+        .start-btn { background: #667eea; color: white; border: none; font-weight: bold; padding: 10px; width: 100%; font-size: 1.1em; }
+
+        .question-number { background: #764ba2; color: white; padding: 5px 18px; border-radius: 50px; font-size: 0.9em; margin-bottom: 20px; display: inline-block; }
+        .question { font-size: 1.35em; margin-bottom: 30px; color: #2c3e50; font-weight: bold; line-height: 1.5; text-align: center; }
+
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option-btn {
+            padding: 18px; border: 2px solid #e0e0e0; background: white; border-radius: 12px; cursor: pointer; font-size: 1.1em; font-family: 'Tajawal', sans-serif; transition: all 0.2s ease; color: #555; text-align: right;
+        }
+        .option-btn:hover:not(:disabled) { background: #f8f9fa; border-color: #764ba2; }
+        .option-btn:disabled { cursor: default; }
+        .option-btn.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold;}
+        .option-btn.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+
+        /* تنسيق أزرار صح وخطأ لتكون بجانب بعضها */
+        .tf-options { display: flex; flex-direction: row; justify-content: center; gap: 15px; }
+        .tf-options .option-btn { flex: 1; text-align: center; padding: 20px; font-size: 1.3em; font-weight: bold; }
+
+        .back-btn { display: inline-block; margin-top: 25px; color: #888; text-decoration: none; font-size: 0.9em; transition: color 0.3s; }
+        .back-btn:hover { color: #764ba2; }
+
+        .mistakes-container { text-align: right; max-height: 350px; overflow-y: auto; margin-top: 20px; padding: 15px; background: #f9f9f9; border-radius: 10px; border: 1px solid #eee; }
+        .mistake-item { background: white; padding: 15px; margin-bottom: 12px; border-radius: 8px; border-right: 4px solid #dc3545; }
+        .mistake-q { font-weight: bold; margin-bottom: 8px; color: #333; }
+        .mistake-wrong { color: #dc3545; font-size: 0.95em; }
+        .mistake-correct { color: #28a745; font-size: 0.95em; font-weight: bold; }
+
+        .progress-bar { height: 6px; background: #eee; border-radius: 3px; margin-bottom: 25px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #764ba2); width: 0%; transition: width 0.3s ease; }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة اختيار نوع الأسئلة -->
+    <div class="selection-card" id="selection-screen">
+        <h2>بنك اسئلة اقتصاديات الخدمات الحكومية  </h2>
+        <p style="color: #666; margin-bottom: 30px;">اختر نوع الاختبار الذي تريده:</p>
+        
+        <button class="btn-large" onclick="startQuizType('mcq')">
+            📝 أسئلة اختر الإجابة الصحيحة
+        </button>
+        <button class="btn-large secondary" onclick="startQuizType('tf')">
+            ✅❌ أسئلة صح وخطأ
+        </button>
+        <br>
+        <a href="index.html" class="back-btn">← العودة للقائمة الرئيسية</a>
+    </div>
+
+    <!-- شاشة الاختبار -->
+    <div class="quiz-card" id="quiz-screen">
+        <button class="settings-toggle-btn" onclick="toggleSettingsPanel()" title="إعدادات الاختبار">⚙️</button>
+
+        <div class="live-counter">
+            <div class="counter-item count-correct"><span>✅ صح:</span><span id="correct-count">0</span></div>
+            <div class="counter-item count-wrong"><span>❌ غلط:</span><span id="wrong-count">0</span></div>
+        </div>
+
+        <div class="controls-container" id="controls-panel">
+            <div class="control-row">
+                <button id="shuffle-btn" class="top-btn" onclick="toggleShuffle()"><span>🔢</span> الترتيب: عادي</button>
+                <button id="show-num-btn" class="top-btn active" onclick="toggleShowNumbers()"><span>🆔</span> رقم السؤال: ظاهر</button>
+            </div>
+            <div class="control-row">
+                <span class="control-label">من:</span> <input type="number" id="q-start" class="num-input" min="1" value="1">
+                <span class="control-label">إلى:</span> <input type="number" id="q-end" class="num-input" min="1" value="10">
+                <span style="font-size: 0.8em; color: #777;">(المجموع: <span id="total-available">0</span>)</span>
+            </div>
+            <div class="control-row">
+                <button onclick="applySettings()" class="start-btn">تطبيق وإعادة البدء</button>
+            </div>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="question-number">السؤال <span id="q-curr">1</span> من <span id="q-total">0</span></div>
+        
+        <div id="quiz-container">
+            <div class="question" id="question-text">جاري التحميل...</div>
+            <div class="options" id="options-container"></div>
+        </div>
+        
+        <a href="#" class="back-btn" onclick="returnToSelection()">← العودة لاختيار نوع الأسئلة</a>
+    </div>
+
+    <script>
+// ==========================================
+// أسئلة "اختر الإجابة الصحيحة" (MCQ)
+// ==========================================
+const mcqQuestions = [
+    {
+        "t": "ما هو المفهوم الدقيق للخدمات العامة في علم الاقتصاد؟",
+        "o": [
+            "خدمات تقدمها الدولة فقط بهدف تحقيق أقصى ربح ممكن.",
+            "خدمات تجارية بحتة تخضع بالكامل لقوى العرض والطلب في السوق الحر.",
+            "خدمات تقدمها الدولة أو من تفوضه لإشباع حاجات عامة للمجتمع دون استهداف تحقيق الربح.",
+            "خدمات مخصصة لفئة معينة من الأفراد لتحقيق مصالحهم الشخصية."
+        ],
+        "a": 2
+    },
+    {
+        "t": "ماذا يقصد بخاصية \"عدم التنافس\" (-Nonrivalry) في استهلاك السلع العامة؟",
+        "o": [
+            "استهلاك فرد للسلعة لا يقلل من الكمية المتاحة للآخرين للاستهلاك في نفس الوقت.",
+            "تنافس الأفراد في الحصول على السلعة يؤدي إلى ارتفاع سعرها في السوق.",
+            "أن السلعة تستهلك مرة واحدة فقط ولا يمكن استخدامها مرة أخرى.",
+            "أن السلعة لا قيمة لها في السوق وبالتالي يتم استبعادها من حسابات الدخل القومي."
+        ],
+        "a": 0
+    },
+    {
+        "t": "تشير خاصية \"عدم القابلية للاستبعاد\" (Non-excludability) في السلع العامة إلى:",
+        "o": [
+            "استحالة أو صعوبة منع الأفراد من الاستفادة من السلعة حتى لو لم يدفعوا ثمنها.",
+            "قدرة الدولة على استبعاد السلع الرديئة من الأسواق لحماية المستهلكين.",
+            "أن السلعة يتم تخصيصها لفرد واحد فقط ويتم استبعاد بقية الأفراد.",
+            "سلعة مجانية تقدمها الدولة لجميع الأفراد في المجتمع بالتساوي."
+        ],
+        "a": 0
+    },
+    {
+        "t": "أي من العبارات التالية تصف \"السلعة الخاصة\" (Private Good) بدقة؟",
+        "o": [
+            "سلعة تتسم بخاصيتي عدم التنافس وعدم الاستبعاد.",
+            "سلعة تتسم بخاصيتي القابلية للاستبعاد والتنافس في الاستهلاك.",
+            "سلعة تستهلك من قبل فرد واحد ولكنها تفيد المجتمع بأكمله.",
+            "لا شيء مما سبق."
+        ],
+        "a": 1
+    },
+    {
+        "t": "أي من الحالات التالية لا تعتبر سبباً رئيسياً لحدوث فشل السوق (Market Failure)؟",
+        "o": [
+            "وجود الاحتكار.",
+            "الآثار الخارجية.",
+            "وجود معلومات غير متماثلة (Asymmetric Information).",
+            "المنافسة الكاملة (Perfect Competition)."
+        ],
+        "a": 3
+    },
+    {
+        "t": "ما هي \"مشكلة المستفيد المجاني\" (Free-rider problem) التي تواجهها السلع العامة؟",
+        "o": [
+            "استفادة المنتجين من دعم الدولة المالي دون تحسين جودة الخدمة.",
+            "تهرب الأفراد من دفع ثمن السلعة العامة مع استمرار قدرتهم على الاستفادة منها.",
+            "قيام الحكومة بتوفير السلعة مجاناً للمواطنين الأقل دخلاً.",
+            "استهلاك الفرد للسلعة بشكل مفرط مما يؤدي إلى نفادها."
+        ],
+        "a": 1
+    },
+    {
+        "t": "ماذا يقصد بمصطلح \"السلع الجديرة\" (Merit Goods) في اقتصاديات الخدمة العامة؟",
+        "o": [
+            "السلع التي يقل استهلاكها عن المستوى المطلوب إذا تركت لقوى السوق فقط، وتتدخل الدولة لتشجيع استهلاكها.",
+            "السلع التي تمنع الدولة استهلاكها بشكل كامل نظراً لضررها على الأفراد.",
+            "السلع الفاخرة التي تقتصر على فئات معينة في المجتمع ذات الجدارة العالية.",
+            "السلع التي تنتجها الدولة وتتسم بخاصية عدم الاستبعاد والتنافس."
+        ],
+        "a": 0
+    },
+    {
+        "t": "عندما ينتج عن نشاط اقتصادي معين تلوث بيئي يؤثر سلباً على المجتمع، يُعرف هذا اقتصادياً بـ:",
+        "o": [
+            "الآثار الخارجية السلبية (Negative Externalities).",
+            "اقتصاديات الحجم الكبير.",
+            "تكاليف عامة مباشرة تتحملها الدولة بالكامل.",
+            "المنفعة الحدية المتناقصة."
+        ],
+        "a": 0
+    },
+    {
+        "t": "لماذا تتدخل الدولة غالباً لإنتاج أو تنظيم السلع التي تتطلب شبكات ضخمة (مثل توزيع المياه والكهرباء) والتي تُعرف بـ \"الاحتكار الطبيعي\"؟",
+        "o": [
+            "لأن القطاع الخاص يمتلك تكنولوجيا أعلى تكلفة من تلك التي تمتلكها الدولة.",
+            "بسبب التكاليف الثابتة الهائلة التي تجعل من غير الاقتصادي وجود أكثر من منتج واحد (احتكار طبيعي) وحماية المستهلك من الاستغلال.",
+            "منع القطاع الخاص من الاستثمار في الأسواق الخارجية.",
+            "لأن هذه الخدمات يجب أن تكون مجانية تماماً لجميع أفراد المجتمع."
+        ],
+        "a": 1
+    },
+    {
+        "t": "أحد المبررات الرئيسية لتدخل الدولة في الاقتصاد هو تحقيق \"الاستقرار الاقتصادي\". ماذا يعني هذا؟",
+        "o": [
+            "تثبيت أسعار جميع السلع والخدمات في السوق بشكل دائم.",
+            "الحد من التقلبات الاقتصادية مثل التضخم والبطالة، وتحقيق النمو الاقتصادي المتوازن.",
+            "ضمان تحقيق أرباح متساوية لجميع الشركات العاملة في الدولة.",
+            "لأن هذه السلع تتسم بعدم القابلية للاستبعاد بالكامل."
+        ],
+        "a": 1
+    },
+    {
+        "t": "يُمثل منحنى إمكانيات الإنتاج:",
+        "o": [
+            "العلاقة بين العرض والطلب.",
+            "العلاقة بين الإنتاج والاستهلاك.",
+            "أقصى إنتاج ممكن من سلعتين باستخدام الموارد المتاحة.",
+            "العلاقة بين الأسعار والدخل."
+        ],
+        "a": 2
+    },
+    {
+        "t": "إذا كانت النقطة داخل منحني إمكانيات الإنتاج، فإن ذلك يعني:",
+        "o": [
+            "الاستخدام الكامل للموارد.",
+            "وجود بطالة أو عدم كفاءة.",
+            "زيادة الإنتاج.",
+            "استغلال مثالي للموارد."
+        ],
+        "a": 1
+    },
+    {
+        "t": "الشكل المقعر لمنحنى إمكانيات الإنتاج يعكس:",
+        "o": [
+            "تكاليف فرصة بديلة متزايدة.",
+            "تكاليف ثابتة.",
+            "تكاليف صفرية.",
+            "كفاءة متزايدة."
+        ],
+        "a": 0
+    },
+    {
+        "t": "إذا تحرك الاقتصاد من نقطة على المنحنى إلى نقطة أخرى، فإن ذلك يعني:",
+        "o": [
+            "زيادة في الموارد.",
+            "زيادة في الكفاءة.",
+            "تحويل الموارد من إنتاج سلعة إلى أخرى.",
+            "فقدان جزء من الموارد."
+        ],
+        "a": 2
+    },
+    {
+        "t": "تحرك المنحنى إلى الخارج يحدث بسبب:",
+        "o": [
+            "تقدم تكنولوجي أو زيادة الموارد.",
+            "التكاليف الثابتة.",
+            "بطالة مرتفعة.",
+            "زيادة التكاليف."
+        ],
+        "a": 0
+    },
+    {
+        "t": "تكلفة الفرصة البديلة تعني:",
+        "o": [
+            "التضحية بأفضل بديل عند الاختيار.",
+            "كفاءة اقتصادية.",
+            "بطالة.",
+            "الفائدة الناتجة."
+        ],
+        "a": 0
+    },
+    {
+        "t": "النقاط الواقعة خارج منحنى إمكانيات الإنتاج تمثل:",
+        "o": [
+            "نقص الموارد.",
+            "استخدام كامل للموارد.",
+            "تدهور في التكنولوجيا.",
+            "إنتاج غير ممكن بالموارد الحالية."
+        ],
+        "a": 3
+    },
+    {
+        "t": "النقاط الواقعة على منحنى إمكانيات الإنتاج تمثل:",
+        "o": [
+            "نقص في الموارد.",
+            "استخدام كامل للموارد.",
+            "بطالة جزئية.",
+            "قيمة السلعة المنتجة."
+        ],
+        "a": 1
+    },
+    {
+        "t": "إذا حدث تدهور بيئي أدى إلى فقدان الأراضي الزراعية، فإن المنحنى:",
+        "o": [
+            "يتحرك إلى الخارج.",
+            "يظل كما هو.",
+            "يتحرك إلى الداخل.",
+            "يتسطح."
+        ],
+        "a": 2
+    },
+    {
+        "t": "السبب في ميل منحنى إمكانيات الإنتاج إلى أسفل نحو اليمين هو:",
+        "o": [
+            "الندرة وتكلفة الفرصة البديلة.",
+            "وفرة الموارد.",
+            "انخفاض الأسعار.",
+            "تزايد الدخل."
+        ],
+        "a": 0
+    },
+    {
+        "t": "السلع العامة النقية تتميز بـ:",
+        "o": [
+            "القابلية للاستبعاد.",
+            "التنافس في الاستهلاك.",
+            "عدم القابلية للاستبعاد.",
+            "قابلة للتجزئة."
+        ],
+        "a": 2
+    },
+    {
+        "t": "الإنارة العامة مثال على:",
+        "o": [
+            "سلعة خاصة.",
+            "سلعة شبه عامة.",
+            "سلعة عامة نقية.",
+            "خدمة اقتصادية."
+        ],
+        "a": 2
+    },
+    {
+        "t": "التعليم العام يعد من:",
+        "o": [
+            "السلع الخاصة.",
+            "السلع شبه العامة.",
+            "الخدمات الاقتصادية.",
+            "السلع الحرة."
+        ],
+        "a": 1
+    },
+    {
+        "t": "فشل السوق يعني:",
+        "o": [
+            "كفاءة تخصيص الموارد.",
+            "زيادة المنافسة.",
+            "عدم تحقيق النتائج الاجتماعية المثلى.",
+            "انخفاض الضرائب."
+        ],
+        "a": 2
+    },
+    {
+        "t": "التمويل الأساسي للخدمات العامة يأتي من:",
+        "o": [
+            "الضرائب.",
+            "القروض فقط.",
+            "الرسوم فقط.",
+            "المنح الخارجية."
+        ],
+        "a": 0
+    },
+    {
+        "t": "تحليل التكلفة والمنفعة يُستخدم لتحديد:",
+        "o": [
+            "عدد الموظفين.",
+            "الجدوى الاقتصادية للمشروعات.",
+            "مقدار الضرائب.",
+            "هيكل الأجور."
+        ],
+        "a": 1
+    },
+    {
+        "t": "الهدف الأساسي للخدمات العامة هو:",
+        "o": [
+            "تعظيم الربح.",
+            "تحقيق المصلحة العامة.",
+            "خفض الإنفاق.",
+            "زيادة الإيرادات الخاصة."
+        ],
+        "a": 1
+    },
+    {
+        "t": "من خصائص السلع العامة:",
+        "o": [
+            "يمكن استبعاد غير الدافعين.",
+            "غير قابلة للاستبعاد.",
+            "تؤدي للمنافسة.",
+            "لا تحقق منفعة."
+        ],
+        "a": 1
+    },
+    {
+        "t": "اللامركزية تعني:",
+        "o": [
+            "تركيز السلطة.",
+            "تفويض السلطة للمحليات.",
+            "إلغاء الحكومة.",
+            "خصخصة المؤسسات."
+        ],
+        "a": 1
+    },
+    {
+        "t": "من أمثلة الخدمات الاجتماعية:",
+        "o": [
+            "النقل العام.",
+            "التعليم والصحة.",
+            "الدفاع.",
+            "القضاء."
+        ],
+        "a": 1
+    },
+    {
+        "t": "البيع للمستأجرين من أمثلة:",
+        "o": ["الإحلال", "التفويض", "إنهاء ملكية الدولة", "إعادة الهيكلة"],
+        "a": 2
+    },
+    {
+        "t": "يشترط لنجاح الخصخصة:",
+        "o": ["غياب الدراسات", "مرونة التوظيف فقط", "وجود مفهوم واضح للخصخصة قبل التنفيذ", "إلغاء الدور الرقابي للدولة"],
+        "a": 2
+    },
+    {
+        "t": "من الآثار على سوق العمل:",
+        "o": ["زيادة فرص غير المؤهلين", "ارتفاع البطالة بين غير المؤهلين", "تعيينات مركزية جديدة", "تثبيت العمالة"],
+        "a": 1
+    },
+    {
+        "t": "من المتغيرات المالية بعد الخصخصة:",
+        "o": ["انخفاض الودائع البنكية", "زيادة المدخرات الفردية", "ارتفاع سعر الفائدة الدورية", "تقليل الاستثمار الأجنبي"],
+        "a": 2
+    },
+    {
+        "t": "معيار نجاح الخصخصة يعتمد على:",
+        "o": ["عدد الشركات المباعة فقط", "المؤشرات المالية فقط", "إعادة هيكلة الإنتاج والمنافسة", "زيادة الدعم الحكومي"],
+        "a": 2
+    },
+    {
+        "t": "من أساليب تقييم الأصول:",
+        "o": ["الحجم الإنتاجي فقط", "التكلفة التاريخية", "مستوى الأجور", "عدد العاملين"],
+        "a": 1
+    },
+    {
+        "t": "سعر التصفية يُستخدم عندما تكون المنشأة:",
+        "o": ["رابحة", "غير قادرة على الاستمرار", "حديثة الإنشاء", "ذات إنتاج متنوع"],
+        "a": 1
+    },
+    {
+        "t": "من قواعد نجاح توسيع الملكية:",
+        "o": ["حماية المشتري من المنافسة", "منح احتكارات", "توفير بيانات مالية دقيقة", "إلغاء الشفافية"],
+        "a": 2
+    },
+    {
+        "t": "من أهداف توسيع الملكية:",
+        "o": ["زيادة الدين العام", "تنشيط سوق المال", "تقليل مشاركة القطاع الخاص", "خفض الإنتاج"],
+        "a": 1
+    },
+    {
+        "t": "أحد إيجابيات عقد الإدارة:",
+        "o": ["إلغاء دور الإدارة المحلية", "إتاحة فرص عمل للخبرات", "زيادة الأسعار", "تقليل الكفاءة"],
+        "a": 1
+    },
+    {
+        "t": "الهدف الأساسي من تسعير الخدمات الحكومية هو:",
+        "o": ["تحقيق أرباح عالية", "تغطية التكلفة وتحسين الكفاءة", "المنافسة مع القطاع الخاص", "زيادة الضرائب"],
+        "a": 1
+    },
+    {
+        "t": "من خصائص الخدمات الحكومية:",
+        "o": ["قابلة للتخزين", "تقدم للجمهور على نطاق واسع", "تعتمد على الربح المباشر", "لا تحتاج إلى موارد بشرية"],
+        "a": 1
+    },
+    {
+        "t": "أحد أسباب لجوء الحكومة لرفع أسعار خدماتها:",
+        "o": ["زيادة الطلب", "ارتفاع تكلفة تقديم الخدمة", "زيادة الواردات", "انخفاض عدد السكان"],
+        "a": 1
+    },
+    {
+        "t": "غالباً تسعير الخدمات الحكومية يعتمد على:",
+        "o": ["التكلفة فقط", "العرض والطلب فقط", "التكلفة والعائد الاجتماعي", "المنافسة الدولية"],
+        "a": 2
+    },
+    {
+        "t": "من معايير جودة الخدمة الحكومية:",
+        "o": ["تحقيق الأرباح", "سهولة الوصول", "قلة الموظفين", "انخفاض تكلفة العمالة"],
+        "a": 1
+    },
+    {
+        "t": "التكلفة الثابتة في الخدمات الحكومية تشمل:",
+        "o": ["أجور العمال بالساعة", "صيانة معدات الطوارئ", "رواتب الموظفين الدائمين", "مواد الاستهلاك اليومية"],
+        "a": 2
+    },
+    {
+        "t": "التكلفة المتغيرة تتغير تبعاً لـ:",
+        "o": ["عدد الموظفين", "حجم الاستهلاك", "سعر الصرف", "رواتب المديرين"],
+        "a": 1
+    },
+    {
+        "t": "من طرق تسعير الخدمات الحكومية:",
+        "o": ["التسعير وفق القدرة الشرائية للجمهور", "التسعير وفق التكلفة", "تسعير بدون تكلفة", "تسعير ثابت عالمياً"],
+        "a": 1
+    },
+    {
+        "t": "عندما تفرض الحكومة رسوماً رمزية فهذا يعني أنها تعتمد على:",
+        "o": ["التسعير الكامل", "التسعير المدعوم", "التسعير الربحي", "التسعير الديناميكي"],
+        "a": 1
+    },
+    {
+        "t": "أحد أهداف فرض رسوم على الخدمات العامة هو:",
+        "o": ["تقليل جودة الخدمة", "تخفيف العبء المالي على الميزانية", "زيادة عدد الموظفين", "رفع الضرائب"],
+        "a": 1
+    },
+    {
+        "t": "في حال ارتفاع تكلفة تقديم الخدمة، قد تلجأ الحكومة إلى:",
+        "o": ["تقليل الجودة", "رفع الرسوم", "إلغاء الخدمة", "استبدال العاملين"],
+        "a": 1
+    },
+    {
+        "t": "من العوامل المؤثرة في تحديد سعر الخدمة:",
+        "o": ["عمر مقدم الخدمة", "التكلفة الحقيقية", "موقع سكن العميل", "الفصل الدراسي"],
+        "a": 1
+    },
+    {
+        "t": "يتم تسعير بعض الخدمات الحكومية وفق:",
+        "o": ["سعر السوق", "اختلاف طبيعة الخدمة وتكلفتها الاجتماعية والاقتصادية", "الربح الأعلى", "هامش الربح التنافسي"],
+        "a": 1
+    },
+    {
+        "t": "أحد أسباب اختلاف أسعار الخدمات الحكومية بين القطاعات:",
+        "o": ["اختلاف ساعات العمل", "اختلاف طبيعة الخدمة وتكلفتها", "اختلاف عدد السكان", "اختلاف رواتب الإداريين"],
+        "a": 1
+    },
+    {
+        "t": "التسعير العادل يعني:",
+        "o": ["عدم تحقيق أي إيرادات", "تغطية التكلفة وتحقيق منفعة المجتمع", "رفع الأسعار دون مبرر", "تسعير كل الخدمات بالمجان"],
+        "a": 1
+    },
+    {
+        "t": "من أمثلة الخدمات الحكومية القابلة للتسعير:",
+        "o": ["التعليم الأساسي", "إصدار الجوازات", "الطرق العامة", "الأمن والدفاع"],
+        "a": 1
+    },
+    {
+        "t": "تستعين الحكومة في بعض الأحيان بخبراء لتحديد الأسعار بهدف:",
+        "o": ["تقليل النفقات فقط", "تبرير الأسعار", "تحقيق العدالة والكفاءة", "زيادة الرسوم دون دراسات"],
+        "a": 2
+    },
+    {
+        "t": "غالباً تسعير الخدمات الصحية الحكومية يعتمد على:",
+        "o": ["مستوى دخل المواطن", "تكلفة الخدمة مع دعم حكومي", "المنافسة الدولية", "التسعير وفق الربح"],
+        "a": 1
+    },
+    {
+        "t": "زيادة الرسوم الحكومية قد تؤثر على:",
+        "o": ["مستوى الطلب", "عدد الموظفين فقط", "تكلفة العمالة", "سعر الوقود"],
+        "a": 0
+    },
+    {
+        "t": "من نتائج تحديد تسعير دقيق للخدمات:",
+        "o": ["هدر الموارد", "تحسين الجودة", "زيادة البطالة", "تقليل الإنتاجية"],
+        "a": 1
+    },
+];
+
+// ==========================================
+// أسئلة "صح وخطأ" (TF)
+// ==========================================
+const tfQuestions = [
+    {
+        "t": "منحنى إمكانيات الإنتاج يُظهر أقصى كمية يمكن إنتاجها من سلعتين باستخدام الموارد المتاحة",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "النقاط الواقعة داخل منحنى إمكانيات الإنتاج تعبّر عن كفاءة استخدام الموارد",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "النقاط الواقعة على منحنى إمكانيات الإنتاج تعبّر عن كفاءة قصوى في استخدام الموارد",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "النقاط الواقعة خارج منحنى إمكانيات الإنتاج ممكنة التحقيق دائما .",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "الشكل المقعر لمنحنى إمكانيات الإنتاج يرجع إلى قانون تناقص المنفعة الحدية.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "إذا حدث تقدم تكنولوجي في إنتاج سلعة واحدة، يتحرك المنحنى للخارج من جهة تلك السلعة فقط",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "تحرك منحنى إمكانيات الإنتاج إلى الداخل يعني تدهور في الموارد أو فقدانها",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الميل السالب للمنحنى يعكس مبدأ الندرة وتكلفة الفرصة البديلة",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "إذا زادت الموارد الإنتاجية، فإن منحنى إمكانيات الإنتاج يتحرك إلى الداخل",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "منحنى إمكانيات الإنتاج يوضح فقط العلاقة بين السلع الرأسمالية دون السلع الاستهلاكية",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "تهدف الخدمات العامة إلى تحقيق المصلحة الفردية قبل المصلحة العامة",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "تعتبر الإنارة العامة مثالا على السلع العامة النقية",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "من خصائص السلع العامة أنها غير قابلة للاستبعاد",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الدولة تقدم الخدمات العامة بهدف تحقيق الربح",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "التعليم والصحة يعدّان من السلع شبه العامة",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "مشكلة المستفيد المجاني تحدث لأن بعض الأفراد ينتفعون دون دفع مقابل",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "فشل السوق هو أحد أهم مبررات تدخل الدولة",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "من أمثلة الخدمات العامة الأساسية: الأمن والدفاع",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "اللامركزية تعني تركيز السلطة في يد الحكومة المركزية",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "الشراكة بين القطاعين العام والخاص تهدف لتحسين كفاءة تقديم الخدمات",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الخصخصة تعني فقط نقل الإدارة مع بقاء الملكية للدولة.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "من أهداف الخصخصة رفع الكفاءة التشغيلية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الدافع المالي للخصخصة هو زيادة الإنفاق الحكومي.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "يحتفظ القطاع العام بدور إشرافي حتى مع التفويض.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "البيع للعاملين أحد أساليب إنهاء ملكية الدولة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الإحلال سياسة سريعة ومباشرة.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "تؤدي الخصخصة إلى تقلص فرص العمالة غير المؤهلة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الخصخصة لا تؤثر على سعر الفائدة.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "من شروط نجاح الخصخصة توافر الشفافية في طرح الأصول.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "سعر الاستبدال يمثل القيمة التي يحتاجها المشتري لبناء منشأة مماثلة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الخصخصة تؤدي دائماً إلى انخفاض البطالة.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "الدولة قد تستخدم المنح لتشجيع القطاع الخاص على تقديم خدمات حكومية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الإلزام هو إجبار القطاع الخاص على تقديم خدمة كانت حكومية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الإدارة الأجنبية هي الأفضل دائماً في الخصخصة.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "من أساسيات نجاح الخصخصة منع الاحتكار.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "تعتمد بعض طرق التقييم على القيمة المتوقعة للأرباح المستقبلية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الخصخصة لا تشمل إعادة الهيكلة قبل البيع.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "من آثار الخصخصة زيادة المضاربات في البورصة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "الخصخصة تؤدي أحياناً إلى زيادة الاستثمارات الأجنبية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "نجاح الخصخصة يعتمد فقط على بيع أكبر عدد من الشركات.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "تسعير الخدمات الحكومية يعتمد فقط على التكلفة المالية.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "الهدف من التسعير هو تحقيق الكفاءة والاستخدام الأمثل للموارد.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "يمكن للحكومة تقديم بعض الخدمات مجاناً رغم وجود تكلفة لتقديمها.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "التكلفة الثابتة تتغير بتغير عدد المستفيدين.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "التكلفة المتغيرة ترتبط بعدد الخدمات المقدمة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "يساعد التسعير السليم على تحسين جودة الخدمات الحكومية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "التسعير الربحي هو الأساس في تسعير الخدمات الحكومية.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "بعض الخدمات الحكومية لا يمكن تسعيرها لأنها أساسية للمواطن.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "زيادة الرسوم تؤدي دائماً إلى زيادة الطلب.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "دعم الحكومة لبعض الخدمات قد يهدف لحماية الفئات محدودة الدخل.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "يمكن أن تختلف تكاليف نفس الخدمة بين المناطق.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "من غير الممكن قياس التكلفة الاجتماعية للخدمات.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "تسعير الخدمات يساعد في تقليل الهدر في الموارد.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "جميع الخدمات الحكومية تهدف إلى تحقيق الربح.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "عملية التسعير تعتمد على دراسات واقعية للسوق.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "يمكن أن يكون وجود رسوم أعلى وسيلة لتنظيم الطلب على الخدمة.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "تعتمد بعض الحكومات على التسعير الجزئي لتقديم خدمات رخيصة للمواطنين.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+    {
+        "t": "رسوم الخدمة يجب أن تكون أقل من التكلفة دائماً.",
+        "o": ["صح", "خطأ"],
+        "a": 1
+    },
+    {
+        "t": "اختلاف تكلفة الخدمة يؤدي إلى اختلاف سعرها بين الجهات الحكومية.",
+        "o": ["صح", "خطأ"],
+        "a": 0
+    },
+];
+
+        let currentMode = 'mcq'; // 'mcq' or 'tf'
+        let originalQuestions = [];
+        let questions = [];
+        let currentQuestion = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let isRandom = false; 
+        let showNumbers = true; 
+        let wrongAnswers = []; 
+
+        function startQuizType(type) {
+            currentMode = type;
+            document.getElementById('selection-screen').style.display = 'none';
+            document.getElementById('quiz-screen').style.display = 'block';
+            
+            originalQuestions = (type === 'mcq') ? [...mcqQuestions] : [...tfQuestions];
+            
+            // تعيين الأرقام التعريفية
+            originalQuestions.forEach((q, index) => { q.id = index + 1; });
+            
+            document.getElementById('q-start').max = originalQuestions.length;
+            document.getElementById('q-end').max = originalQuestions.length;
+            document.getElementById('q-end').value = originalQuestions.length;
+            document.getElementById('total-available').innerText = originalQuestions.length;
+            
+            applySettings();
+        }
+
+        function returnToSelection() {
+            document.getElementById('quiz-screen').style.display = 'none';
+            document.getElementById('selection-screen').style.display = 'block';
+            document.getElementById('controls-panel').style.display = 'none';
+        }
+
+        function toggleSettingsPanel() {
+            const p = document.getElementById('controls-panel');
+            p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function toggleShuffle() {
+            isRandom = !isRandom;
+            const btn = document.getElementById('shuffle-btn');
+            if (isRandom) {
+                btn.innerHTML = "<span>🔀</span> الترتيب: عشوائي"; btn.classList.add('active');
+            } else {
+                btn.innerHTML = "<span>🔢</span> الترتيب: عادي"; btn.classList.remove('active');
+            }
+        }
+
+        function toggleShowNumbers() {
+            showNumbers = !showNumbers;
+            const btn = document.getElementById('show-num-btn');
+            if (showNumbers) {
+                btn.innerHTML = "<span>🆔</span> رقم السؤال: ظاهر"; btn.classList.add('active');
+            } else {
+                btn.innerHTML = "<span>🆔</span> رقم السؤال: مخفي"; btn.classList.remove('active');
+            }
+            if (questions.length > 0 && currentQuestion < questions.length) updateQuestionDisplay();
+        }
+
+        function applySettings() {
+            let start = parseInt(document.getElementById('q-start').value);
+            let end = parseInt(document.getElementById('q-end').value);
+            if (isNaN(start) || start < 1) start = 1;
+            if (isNaN(end) || end > originalQuestions.length) end = originalQuestions.length;
+            if (start > end) start = end;
+
+            document.getElementById('q-start').value = start;
+            document.getElementById('q-end').value = end;
+
+            let selectedQuestions = originalQuestions.slice(start - 1, end);
+            if (isRandom) {
+                for (let i = selectedQuestions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [selectedQuestions[i], selectedQuestions[j]] = [selectedQuestions[j], selectedQuestions[i]];
+                }
+            }
+
+            questions = selectedQuestions;
+            document.getElementById('q-total').innerText = questions.length;
+            document.getElementById('controls-panel').style.display = 'none';
+            restartQuiz();
+        }
+
+        function restartQuiz() {
+            currentQuestion = 0; score = 0; correctCount = 0; wrongCount = 0; wrongAnswers = []; 
+            document.getElementById('correct-count').innerText = "0";
+            document.getElementById('wrong-count').innerText = "0";
+
+            if (questions.length === 0) return;
+
+            document.getElementById('quiz-container').innerHTML = `
+                <div class="question" id="question-text">جاري التحميل...</div>
+                <div class="options" id="options-container"></div>
+            `;
+            loadQuestion();
+        }
+
+        function updateQuestionDisplay() {
+            const q = questions[currentQuestion];
+            const qTextElement = document.getElementById('question-text');
+            qTextElement.innerText = showNumbers ? (q.id + ". " + q.t) : q.t;
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) return showFinalResult();
+
+            updateQuestionDisplay();
+            document.getElementById('q-curr').innerText = currentQuestion + 1;
+            
+            const progress = (currentQuestion / questions.length) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            // تعديل شكل الأزرار بناءً على نوع الاختبار
+            if(currentMode === 'tf') {
+                container.className = 'options tf-options';
+                const icons = ['✅', '❌'];
+                questions[currentQuestion].o.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerHTML = `<span>${icons[index]} ${opt}</span>`;
+                    btn.onclick = () => checkAnswer(index, btn);
+                    container.appendChild(btn);
+                });
+            } else {
+                container.className = 'options';
+                const letters = ['أ', 'ب', 'ج', 'د'];
+                questions[currentQuestion].o.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerHTML = `<span>${letters[index]} - </span><span>${opt}</span>`;
+                    btn.onclick = () => checkAnswer(index, btn);
+                    container.appendChild(btn);
+                });
+            }
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true);
+            const correctIndex = questions[currentQuestion].a;
+
+            if (selectedIndex === correctIndex) {
+                btnElement.classList.add('correct');
+                score++; correctCount++;
+                document.getElementById('correct-count').innerText = correctCount;
+            } else {
+                btnElement.classList.add('wrong');
+                allBtns[correctIndex].classList.add('correct');
+                wrongCount++;
+                document.getElementById('wrong-count').innerText = wrongCount;
+                wrongAnswers.push({
+                    q: questions[currentQuestion].t,
+                    selected: questions[currentQuestion].o[selectedIndex],
+                    correct: questions[currentQuestion].o[correctIndex],
+                    qNum: questions[currentQuestion].id 
+                });
+            }
+
+            setTimeout(() => {
+                currentQuestion++;
+                if (currentQuestion < questions.length) loadQuestion();
+                else showFinalResult();
+            }, 1000);
+        }
+
+        function showFinalResult() {
+            document.getElementById('progress-fill').style.width = '100%';
+            let resultHTML = `
+                <h3>🎉 انتهى الاختبار!</h3>
+                <div class="live-counter" style="margin:20px 0;">
+                    <span class="count-correct">✅ صح: ${correctCount}</span>
+                    <span class="count-wrong">❌ غلط: ${wrongCount}</span>
+                </div>
+                <button class="btn-large" onclick="restartQuiz()">إعادة هذا الاختبار</button>
+            `;
+            if (wrongAnswers.length > 0) {
+                resultHTML += `<button class="btn-large secondary" onclick="showMistakes()">عرض الإجابات الخاطئة</button>`;
+            }
+            document.getElementById('quiz-container').innerHTML = resultHTML;
+        }
+
+        function showMistakes() {
+            let mistakesHTML = `<h3>ملخص الأخطاء</h3><div class="mistakes-container">`;
+            wrongAnswers.forEach(item => {
+                mistakesHTML += `
+                    <div class="mistake-item">
+                        <div class="mistake-q">س${item.qNum}: ${item.q}</div>
+                        <div class="mistake-wrong">❌ إجابتك: ${item.selected}</div>
+                        <div class="mistake-correct">✅ الصح: ${item.correct}</div>
+                    </div>
+                `;
+            });
+            mistakesHTML += `</div><button class="btn-large" style="margin-top: 15px;" onclick="restartQuiz()">إعادة الاختبار</button>`;
+            document.getElementById('quiz-container').innerHTML = mistakesHTML;
+        }
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+            });
+        }
+    </script>
+</body>
+</html>
